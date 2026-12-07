@@ -43,4 +43,14 @@ v_q = KP_q * q_e + KI_q * intErr;
 
 % Similarly for Vair controller 
 
+v_Vair = ...;
+
+% Calculate B inverse
+B = [Cmdeltae Tmax; 
+    -CDeltaE TmaxCosAlpaha term comes here];
+
+del_u = B \ ([v_q; v_Vair] - [qdot_meas; Vdot_meas]);
+
+% Convert to PWM and Saturate with the hep of 'if' conditions
+
 end
