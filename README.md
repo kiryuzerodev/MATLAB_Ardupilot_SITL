@@ -1,2 +1,43 @@
-# MATLAB_Ardupilot_SITL
-MATLAB and Ardupilot SITL interfacing to add custom logic, controllers, etc. 
+# About
+This is my custom repository that links up ArduPilot SITL + a 6DoF model of the Rascal 110 aircraft. Only that is supported for now. Might add more aircrafts later. The aerodynamic data of the Rascal 110 is from JSBSim and the DATCOM files from the thesis of [1]. 
+
+The ground effect model is from multiple sources [2][3][4] which all help in improving the longitudinal aerodynamic model using the Lifting line theory and wind tunnel testing data. They describe the change in CL, CDi, change in Downwash - for a conventional tail, T-Tail aircraft are immune to this as seen by [4]. The same model is being used by Waterfly Technologies, my previous company. But even though the plane is relatively stable in Ground effect, the performance suffers as it requires a higher airspeed at the tail for similar effectiveness. It also causes a lot of structural issues
+
+The ArduPilot + Simulink setup was achieved by official Ardupilot documentation and the coding with their GitHub links for MAVLink and UDP communication formats. Claude was used to generate the code for the parts I didn't understand (Only the MAVLink + Python Connection. The rest was written by me)
+
+# Simulink Progress Pictures
+Just few pics of the Simulink Model development. A sort of version control if you will. Cause I dont know if Git can track Simulink Model changes perfectly
+## 14th November, 2026
+<img width="1341" height="418" alt="image" src="https://github.com/user-attachments/assets/dd6dd442-c214-41b7-9c10-156c7fbe5550" />
+
+## 18th November, 2026
+<img width="1333" height="670" alt="image" src="https://github.com/user-attachments/assets/e7baa566-999a-42ab-b529-40fad47c52af" />
+<img width="1244" height="655" alt="image" src="https://github.com/user-attachments/assets/304c9e23-699f-4f67-b594-13440e19f048" />
+<img width="1262" height="528" alt="image" src="https://github.com/user-attachments/assets/a647d837-866a-4607-84ae-b446ca596206" />
+<img width="746" height="462" alt="image" src="https://github.com/user-attachments/assets/5874c8db-b0f9-4faf-b449-3b9f0df4066a" />
+<img width="1331" height="634" alt="image" src="https://github.com/user-attachments/assets/88795386-4a28-4f3e-9067-9b84d16baa8e" />
+<img width="1331" height="634" alt="image" src="https://github.com/user-attachments/assets/244ad48a-d0ed-406b-a0ba-9295f87ba92e" />
+
+## 19th November, 2026
+Working FBWA Model 
+<img width="1086" height="907" alt="image" src="https://github.com/user-attachments/assets/d27cd6de-fa64-47ba-bbfe-395c9b3f4e06" />
+<img width="832" height="517" alt="Screenshot from 2026-11-20 04-12-54" src="https://github.com/user-attachments/assets/752a0f6a-66dd-4333-becc-a76df9fb5909" />
+<img width="1332" height="672" alt="image" src="https://github.com/user-attachments/assets/82552a6b-065b-4f36-b750-29ee94ba4ce1" />
+
+## 21st November, 2026
+<img width="582" height="316" alt="image" src="https://github.com/user-attachments/assets/fe4a50ca-2a17-47c7-83b1-76f63f272fe5" />
+<img width="1327" height="654" alt="image" src="https://github.com/user-attachments/assets/36a61d02-8f20-4c30-ac18-7607d3c3be0e" />
+
+## 22nd November, 2026
+<img width="1300" height="637" alt="image" src="https://github.com/user-attachments/assets/60a23dba-4314-42d8-8288-0b3352717b59" />
+<img width="1321" height="639" alt="image" src="https://github.com/user-attachments/assets/bd050fab-57bc-4d5f-9321-d0d7eda2a287" />
+First SITL run with Python!
+<img width="1766" height="561" alt="image" src="https://github.com/user-attachments/assets/96b87cc5-9059-4bef-a9a7-20f1faf18ad4" />
+MAVLink working as intended
+<img width="1458" height="835" alt="Screenshot from 2026-11-22 19-50-37" src="https://github.com/user-attachments/assets/e533ab38-4216-4677-a051-a2cb970e74fe" />
+<img width="697" height="552" alt="image" src="https://github.com/user-attachments/assets/865bf1e2-1286-4fe7-af6c-d0b23da8ae63" />
+
+
+# Sources
+[1] _"Development of A elopment of Autonomous Unmanned Aerial V onomous Unmanned Aerial Vehicle Platform: ehicle Platform:
+Modeling, Simulating, and Flight Testing"_ Nidal M. Jodeh 
