@@ -37,6 +37,10 @@ MAVLink working as intended
 <img width="1458" height="835" alt="Screenshot from 2026-11-22 19-50-37" src="https://github.com/user-attachments/assets/e533ab38-4216-4677-a051-a2cb970e74fe" />
 <img width="697" height="552" alt="image" src="https://github.com/user-attachments/assets/865bf1e2-1286-4fe7-af6c-d0b23da8ae63" />
 
+## 8th December, 2026
+Aerodynamics breakup for Thesis and Ground Effect work - delayed signigicantly!
+<img width="1311" height="659" alt="image" src="https://github.com/user-attachments/assets/d673014d-2c7a-40fe-8ddb-f765d8ad79ca" />
+
 
 # Sources
 [1] _"Development of A elopment of Autonomous Unmanned Aerial V onomous Unmanned Aerial Vehicle Platform: ehicle Platform:
