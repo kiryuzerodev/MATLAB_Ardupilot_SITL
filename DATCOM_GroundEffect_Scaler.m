@@ -18,9 +18,10 @@ else
 end
 kL = 1;
 kD = 1;
-if params.GE_ON == 1
+% sigma < 0 means below the virtual ground: no ground effect there
+if params.GE_ON == 1 && sigma >= 0
     s = sigma;
-    if s < params.GE_SIGMA_MIN   % never zero or negative height
+    if s < params.GE_SIGMA_MIN   % the formulas are not used closer than this
         s = params.GE_SIGMA_MIN;
     end
     dL = 1 - 2.25*(RT^0.00273 - 0.997)*(RA^0.717 + 13.6);
