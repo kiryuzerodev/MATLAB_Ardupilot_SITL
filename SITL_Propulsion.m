@@ -1,6 +1,6 @@
 function [F_prop, M_prop, omegadot] = SITL_Propulsion(Va, rho, delta,omega,params)
 % Source:
-% J.B. Brandt, R.W. Deters, G.K. Ananda, O.D. Dantsker, and M.S. Selig (insert date downloaded), UIUC Propeller Database,
+% J.B. Brandt, R.W. Deters, G.K. Ananda, O.D. Dantsker, and M.S. Selig, UIUC Propeller Database,
 % Vols 1-4, University of Illinois at Urbana-Champaign, Department of Aerospace Engineering, retrieved from https://m-selig.ae.illinois.edu/props/propDB.html.
 
 D = params.PROP_DIA;
@@ -10,7 +10,8 @@ deltaT = delta(4);
 n = max(omega,1)/(2*pi); % This in revolutions per second
 J = Va/(n*D);
 % Saturation to use least or max value
-% Change: Got rid of min max as it was misleading and hard to read
+% Change: Got rid of min max as it was misleading and hard to read as it
+% was some AI generated bullshit
 if J < params.PROP_J(1)
     J = params.PROP_J(1);
 elseif J > params.PROP_J(end)
