@@ -1,4 +1,4 @@
-function [newPWM_Elevator,newPWM_Throttle] = INDI_PRate_Vair_Controller (params, delta_time, rho, Vair, alpha, q_ref, q_act, qdot_meas, Vair_ref, Vdot_meas, deltaE_prev, deltaT_prev)
+function [newPWM_Elevator,newPWM_Throttle] = INDI_PRate_Vair_Controller (params, delta_time, rho, Vair, alpha, q_ref, q_act, qdot_meas, Vair_ref, Vdot_meas, deltaE_prev, deltaT_prev, active)
 % Extract the parameters - we need this to construct the BinverseHat matrix
 m = params.MASS;
 Iyy = params.INERTIA_TENSOR(2,2);
@@ -89,5 +89,12 @@ else
     newPWM_Elevator = params.PWM_TRIM(2) - (deltaE/params.DE_MAX)*(params.PWM_TRIM(2) - params.PWM_MIN(2));
 end
 newPWM_Throttle = params.PWM_TRIM(3) + deltaT*(params.PWM_MAX(3) - params.PWM_MIN(3));
+
+% Not engaged (ArduPilot is flying these channels): keep both integrators
+% empty, otherwise they pile up for minutes and the hand over is a mess
+if active == 0
+    intErr_q = 0;
+    intErr_V = 0;
+end
 
 end
