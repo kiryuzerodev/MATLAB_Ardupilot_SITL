@@ -16,9 +16,17 @@ mav.wait_heartbeat()
 print(f"Bridge: connected to system {mav.target_system}. We're in.")
 
 # Politely ask for NAV_CONTROLLER_OUTPUT (msg 62) at 50 Hz - that's where TECS keeps its pitch demand
-mav.mav.command_long_send(mav.target_system, mav.target_component,
-                          mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
-                          62, 20000, 0, 0, 0, 0, 0)
+# Also ask for VFR_HUD (msg 74) at 50 Hz - that's ArduPilot's own airspeed reading
+# This is a function now because asking once at the start is not enough: in the first INDI run the
+# packets still came at about 4 Hz (MAVProxy's own stream rate), so the loop below asks again when it sees that
+def ask_for_50hz():
+    mav.mav.command_long_send(mav.target_system, mav.target_component,
+                              mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
+                              62, 20000, 0, 0, 0, 0, 0)
+    mav.mav.command_long_send(mav.target_system, mav.target_component,
+                              mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
+                              74, 20000, 0, 0, 0, 0, 0)
+ask_for_50hz()
 # 62 - the whole structure in GitHub is:
 
 # typedef struct __mavlink_nav_controller_output_t
@@ -33,10 +41,6 @@ mav.mav.command_long_send(mav.target_system, mav.target_component,
 #  uint16_t wp_dist; /*< Distance to active MISSION in meters*/
 # } mavlink_nav_controller_output_t;
 
-# Also ask for VFR_HUD (msg 74) at 50 Hz - that's ArduPilot's own airspeed reading
-mav.mav.command_long_send(mav.target_system, mav.target_component,
-                          mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
-                          74, 20000, 0, 0, 0, 0, 0)
 # The airspeed TECS wants is not sent directly. ArduPlane only sends the airspeed ERROR:
 #   aspd_error = (TECS target airspeed - ArduPilot's airspeed) * 100   -> cm/s, not m/s as the docs say
 #   (ArduPlane/GCS_MAVLink_Plane.cpp, send_nav_controller_output: "incorrect units; see PR#7933")
@@ -44,6 +48,9 @@ mav.mav.command_long_send(mav.target_system, mav.target_component,
 # and the airspeed reading is noisy, so the result is smoothed a little: every new value only
 # moves the command by VCMD_ALPHA of the way (0.05 at 50 Hz is a time constant of about 0.4 s)
 VCMD_ALPHA = 0.05
+# Right after a mode change TECS has no airspeed target yet, so the first packet works out to about 0 m/s.
+# In the first INDI run that became the airspeed command at hand over. Anything below this is thrown away
+VCMD_MIN = 5.0
 
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 armed = 0.0
@@ -53,6 +60,7 @@ nav_pitch = 0.0 # last TECS pitch demand (rad)
 nav_roll = 0.0  # last L1 roll demand (rad)
 airspeed = None # last VFR_HUD airspeed (m/s), None until the first one arrives
 vair_cmd = None # smoothed airspeed command (m/s), None until it can be computed
+nav_count = 0   # NAV_CONTROLLER_OUTPUT packets since the last heartbeat (heartbeats are 1 Hz, so this is the rate)
 
 while True:
     msg = mav.recv_match(type=['NAV_CONTROLLER_OUTPUT', 'HEARTBEAT', 'NAMED_VALUE_FLOAT', 'VFR_HUD'],
@@ -64,6 +72,11 @@ while True:
             continue    # not the plane, probably the GCS talking to itself
         armed = 1.0 if msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED else 0.0
         mode = float(msg.custom_mode)
+        if mode == 0:
+            vair_cmd = None     # MANUAL: forget the old airspeed command so the next hand over starts clean
+        elif nav_count < 20:
+            ask_for_50hz()      # flying a TECS mode but the packets are slow: ask again
+        nav_count = 0
         # ArduPlane does NOT send NAV_CONTROLLER_OUTPUT in MANUAL, so without this packet
         # Simulink would never hear that the mode went back to MANUAL (or that we disarmed)
         if vair_cmd is None and mode != 0:
@@ -87,7 +100,10 @@ while True:
     nav_roll = math.radians(msg.nav_roll)
     if airspeed is None:
         continue        # no airspeed reading yet, so no airspeed command yet. Next one will have it
+    nav_count += 1
     raw = airspeed + msg.aspd_error/100.0
+    if raw < VCMD_MIN:
+        continue        # TECS has no airspeed target yet, see VCMD_MIN
     if vair_cmd is None:
         vair_cmd = raw
     else:
