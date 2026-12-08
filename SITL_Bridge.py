@@ -15,18 +15,20 @@ print("Bridge: waiting for ArduPilot to say hi...")
 mav.wait_heartbeat()
 print(f"Bridge: connected to system {mav.target_system}. We're in.")
 
-# Politely ask for NAV_CONTROLLER_OUTPUT (msg 62) at 50 Hz - that's where TECS keeps its pitch demand
-# Also ask for VFR_HUD (msg 74) at 50 Hz - that's ArduPilot's own airspeed reading
-# This is a function now because asking once at the start is not enough: in the first INDI run the
-# packets still came at about 4 Hz (MAVProxy's own stream rate), so the loop below asks again when it sees that
-def ask_for_50hz():
+# Politely ask for NAV_CONTROLLER_OUTPUT (msg 62) at 40 Hz - that's where TECS keeps its pitch demand
+# Also ask for VFR_HUD (msg 74) at 40 Hz - that's ArduPilot's own airspeed reading
+# 40 Hz (an interval of 25 ms) and not 50: with SCHED_LOOP_RATE = 50 ArduPilot refuses anything faster
+# ("Requested rate for message ID 62 too fast", GCS_Common.cpp cap_message_interval). The old 50 Hz
+# request was refused every time, which is why the packets came at MAVProxy's own 4 Hz
+RATE_US = 25000
+def ask_for_rate():
     mav.mav.command_long_send(mav.target_system, mav.target_component,
                               mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
-                              62, 20000, 0, 0, 0, 0, 0)
+                              62, RATE_US, 0, 0, 0, 0, 0)
     mav.mav.command_long_send(mav.target_system, mav.target_component,
                               mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
-                              74, 20000, 0, 0, 0, 0, 0)
-ask_for_50hz()
+                              74, RATE_US, 0, 0, 0, 0, 0)
+ask_for_rate()
 # 62 - the whole structure in GitHub is:
 
 # typedef struct __mavlink_nav_controller_output_t
@@ -46,7 +48,7 @@ ask_for_50hz()
 #   (ArduPlane/GCS_MAVLink_Plane.cpp, send_nav_controller_output: "incorrect units; see PR#7933")
 # So: airspeed command = VFR_HUD airspeed + aspd_error/100. The error is only recomputed at 10 Hz
 # and the airspeed reading is noisy, so the result is smoothed a little: every new value only
-# moves the command by VCMD_ALPHA of the way (0.05 at 50 Hz is a time constant of about 0.4 s)
+# moves the command by VCMD_ALPHA of the way (0.05 at 40 Hz is a time constant of about 0.5 s)
 VCMD_ALPHA = 0.05
 # Right after a mode change TECS has no airspeed target yet, so the first packet works out to about 0 m/s.
 # In the first INDI run that became the airspeed command at hand over. Anything below this is thrown away
@@ -61,7 +63,7 @@ nav_roll = 0.0  # last L1 roll demand (rad)
 airspeed = None # last VFR_HUD airspeed (m/s), None until the first one arrives
 vair_cmd = None # smoothed airspeed command (m/s), None until it can be computed
 nav_count = 0   # NAV_CONTROLLER_OUTPUT packets since the last heartbeat (heartbeats are 1 Hz, so this is the rate)
-asks = 0        # how many times the 50 Hz request was repeated since the last time in MANUAL
+asks = 0        # how many times the rate request was repeated since the last time in MANUAL
 
 while True:
     msg = mav.recv_match(type=['NAV_CONTROLLER_OUTPUT', 'HEARTBEAT', 'NAMED_VALUE_FLOAT', 'VFR_HUD'],
@@ -80,7 +82,7 @@ while True:
             # flying a TECS mode but the packets are slow: say so, and ask again (3 times at most)
             print(f"Bridge: only {nav_count} command packets in the last second")
             if asks < 3:
-                ask_for_50hz()
+                ask_for_rate()
                 asks += 1
         nav_count = 0
         # ArduPlane does NOT send NAV_CONTROLLER_OUTPUT in MANUAL, so without this packet
