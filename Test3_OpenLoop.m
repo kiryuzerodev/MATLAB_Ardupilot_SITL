@@ -1,4 +1,5 @@
 function Test3_OpenLoop()
+close all
 % Test 3: open loop, no controller.
 % The aircraft is trimmed at each starting height, pushed off that height by
 % a small amount, and then flown with elevator and throttle held at trim.
@@ -37,20 +38,15 @@ for k = 1:numel(dh0)
 end
 labels = {'Height (m)', 'Pitch angle (deg)', 'Airspeed (m/s)'};
 titles = {'Height response', 'Pitch angle response', 'Airspeed response'};
-
 for j = 1:3
     figure('WindowStyle', 'docked')
-    plot(t, squeeze(Y(j,:,:)), 'LineWidth', 1.5)
+    plot(t, squeeze(Y(j,:,:)), 'LineWidth', 3)
     grid on
     xlabel('Time (s)')
     ylabel(labels{j})
     title(titles{j})
     legend(names, 'Location', 'best')
 end
-xlabel('Time (s)')
-legend(names, 'Location', 'best')
-subplot(3,1,1)
-title(sprintf('Open loop from trim at %g m/s, start pushed %g cm (height is CG above the virtual ground)', V, 100*push))
 end
 
 function [xdot, hw_b, ht_bt] = Plant(x, u, params)
