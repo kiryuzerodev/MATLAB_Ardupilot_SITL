@@ -61,6 +61,7 @@ nav_roll = 0.0  # last L1 roll demand (rad)
 airspeed = None # last VFR_HUD airspeed (m/s), None until the first one arrives
 vair_cmd = None # smoothed airspeed command (m/s), None until it can be computed
 nav_count = 0   # NAV_CONTROLLER_OUTPUT packets since the last heartbeat (heartbeats are 1 Hz, so this is the rate)
+asks = 0        # how many times the 50 Hz request was repeated since the last time in MANUAL
 
 while True:
     msg = mav.recv_match(type=['NAV_CONTROLLER_OUTPUT', 'HEARTBEAT', 'NAMED_VALUE_FLOAT', 'VFR_HUD'],
@@ -74,8 +75,13 @@ while True:
         mode = float(msg.custom_mode)
         if mode == 0:
             vair_cmd = None     # MANUAL: forget the old airspeed command so the next hand over starts clean
+            asks = 0
         elif nav_count < 20:
-            ask_for_50hz()      # flying a TECS mode but the packets are slow: ask again
+            # flying a TECS mode but the packets are slow: say so, and ask again (3 times at most)
+            print(f"Bridge: only {nav_count} command packets in the last second")
+            if asks < 3:
+                ask_for_50hz()
+                asks += 1
         nav_count = 0
         # ArduPlane does NOT send NAV_CONTROLLER_OUTPUT in MANUAL, so without this packet
         # Simulink would never hear that the mode went back to MANUAL (or that we disarmed)
