@@ -153,7 +153,7 @@ p.AIL_CNDA  = -0.0128;       % Cnda (per rad); the thesis yaw moment uses -Cnda*
 % Tail block: ht_ge/p.HT_B with p.HT_AR and p.HT_TAPER
 disp("Loading the Ground Effect data....")
 p.GE_ON        = 1;          % 1 = ground effect on, 0 = free air
-p.GE_H_GROUND  = 100;         % m above home: height of the virtual ground. 
+p.GE_H_GROUND  = 99;         % m above home: height of the virtual ground.
 p.GE_SIGMA_MIN = 0.05;       % floor on h/b, so flying below the virtual ground cannot give zero or negative heights
 p.GE_BEFF      = 2.30;       % m, effective span in the downwash factor k_eps
 
