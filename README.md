@@ -48,7 +48,9 @@ INDI Controller Implementation
 Cleaner version of Aerodynamics build up
 <img width="1180" height="755" alt="image" src="https://github.com/user-attachments/assets/954558d9-2714-4969-9678-b3be1c4bef95" />
 
-
+## 9th December, 2026
+Working INDI Controller Structure
+<img width="1324" height="664" alt="Screenshot from 2026-12-08 20-34-28" src="https://github.com/user-attachments/assets/af03e575-98f3-4d6d-b711-5085488d3071" />
 
 # Sources
 [1] _"Development of A elopment of Autonomous Unmanned Aerial V onomous Unmanned Aerial Vehicle Platform: ehicle Platform:
