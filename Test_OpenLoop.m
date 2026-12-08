@@ -28,20 +28,15 @@ for k = 1:numel(dh)
 end
 % Plot each eigenvalue branch with a fixed color and marker
 colors = lines(n);
-markers = {'x', 'o', 's', '^', 'd', '+'};
+H = repmat(dh, n, 1);
 figure
 hold on
 grid on
-for i = 1:n
-    plot(real(E(i,:)), imag(E(i,:)), ...
-        'Color', colors(i,:), ...
-        'Marker', markers{i}, ...
-        'LineStyle', 'none', ...
-        'MarkerSize', 6, ...
-        'DisplayName', sprintf('Eigenvalue %d', i));
-end
+scatter(real(E(:)), imag(E(:)), 40, H(:), 'filled')
+colormap("nebula")
+cb = colorbar;
+cb.Label.String = 'CG height above ground (m)';
 xlabel('Real')
 ylabel('Imaginary')
-title('Eigenvalue Locus with Varying Ground Height')
-legend('Location', 'best')
+title('Eigenvalue Variation with CG Height')
 axis equal
