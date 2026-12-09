@@ -1,4 +1,4 @@
-function [h_ref_wing,h_ref_tail,F_cont,M_cont] = SITL_ContactPhysiscs(X,params)
+function [F_cont,M_cont,hw_b,ht_bt] = SITL_ContactPhysiscs(X,params)
 % This is a function that adds a basic spring damper for every significant
 % part of the aircraft. This helps defines the geometry of single part of
 % the aircraft, and takes care of cases such as clipping into the ground.
@@ -37,7 +37,7 @@ for i = 1:params.CONTACT_COUNT
         h_ref_tail = -z_point;
     end
     if z_point > 0 % This is again cause NED
-        
+
         contactVelocity = q_Body2NED*(V + cross(AngRate, cpoint));
         dampingForce = params.CONTACT_DAMPING * max(contactVelocity(3), 0);
         F_contact = [0; 0; -params.CONTACT_STIFFNESS * z_point - dampingForce];
@@ -46,4 +46,10 @@ for i = 1:params.CONTACT_COUNT
         M_cont = M_cont + cross(cpoint, F_contact);
     end
 end
+% Height over span for the ground effect blocks, measured from the virtual
+% ground at params.GE_H_GROUND so that ground effect happens up at altitude.
+% Negative = below the virtual ground. The ground effect blocks then give
+% plain free air (factor 1), same as far above it
+hw_b = (h_ref_wing - params.GE_H_GROUND)/params.b;
+ht_bt = (h_ref_tail - params.GE_H_GROUND)/params.HT_B;
 end
