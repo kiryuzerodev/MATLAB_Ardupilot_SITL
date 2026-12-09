@@ -9,13 +9,566 @@ The ArduPilot + Simulink setup was achieved by official Ardupilot documentation 
 This is just a control law but the core is still a PI Controller. So the only change is the control law with the compromise on having better sensors and actuators. This is the key sacrifice in INDI control law when compared to a black-box PID Controller. 
 The derivation of the controller is written below
 
+# Incremental Nonlinear Dynamic Inversion (INDI)
+
+## 1. Control-Affine System
+
+Consider the nonlinear aircraft model:
+
 $$
-x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x})+\mathbf{G}(\mathbf{x})\mathbf{u}
 $$
 
-```math
-x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
-```
+$$
+\mathbf{y}=\mathbf{h}(\mathbf{x})
+$$
+
+where the state and control vectors are:
+
+$$
+\mathbf{x} =
+\begin{bmatrix}
+V\\
+\alpha\\
+q\\
+\theta\\
+h
+\end{bmatrix},
+\qquad
+\mathbf{u} =
+\begin{bmatrix}
+\delta_e\\
+\delta_T
+\end{bmatrix}
+$$
+
+The outputs selected for INDI control are pitch rate and airspeed:
+
+$$
+\boldsymbol{\xi} =
+\begin{bmatrix}
+q\\
+V
+\end{bmatrix}
+$$
+
+The remaining states are:
+
+$$
+\boldsymbol{\eta} =
+\begin{bmatrix}
+\alpha\\
+\theta\\
+h
+\end{bmatrix}
+$$
+
+The output map is:
+
+$$
+\mathbf{y}=\mathbf{h}(\mathbf{x})=
+\begin{bmatrix}
+0&0&1&0&0\\
+1&0&0&0&0
+\end{bmatrix}
+\mathbf{x}
+$$
+
+## 2. Output Dynamics
+
+Extracting the dynamics corresponding to pitch rate and airspeed:
+
+$$
+\begin{bmatrix}
+\dot q\\
+\dot V
+\end{bmatrix}
+=
+\boldsymbol{\alpha}(\mathbf{x})
++
+\boldsymbol{\beta}(\mathbf{x})\mathbf{u}
+$$
+
+where the drift vector is:
+
+$$
+\boldsymbol{\alpha}(\mathbf{x})=
+\begin{bmatrix}
+\dfrac{q_\infty S c C_m^0}{I_{yy}}
+\\[10pt]
+-\dfrac{q_\infty S C_D^0}{m}
+-g\sin(\theta-\alpha)
+\end{bmatrix}
+$$
+
+and the control effectiveness matrix is:
+
+$$
+\boldsymbol{\beta}(\mathbf{x})=
+\begin{bmatrix}
+\dfrac{q_\infty S c C_{m\delta_e}}{I_{yy}}
+&
+\dfrac{z_T T_{\max}}{I_{yy}}
+\\[10pt]
+-\dfrac{q_\infty S C_{D\delta_e}}{m}
+&
+\dfrac{T_{\max}\cos\alpha}{m}
+\end{bmatrix}
+$$
+
+Here, $\boldsymbol{\beta}(\mathbf{x})$ represents the local relationship between changes in the control inputs and changes in the output derivatives.
+
+## 3. Desired Output Dynamics
+
+A virtual control vector $\mathbf{v}$ is introduced to specify the desired output derivatives:
+
+$$
+\mathbf{v} =
+\begin{bmatrix}
+\dot q_{\mathrm{des}}\\
+\dot V_{\mathrm{des}}
+\end{bmatrix}
+$$
+
+The virtual control is generated using two PI controllers.
+
+Define the tracking error:
+
+$$
+\mathbf{e} =
+\boldsymbol{\xi}-\boldsymbol{\xi}_{\mathrm{ref}}
+$$
+
+The integral error is:
+
+$$
+\dot{\mathbf{e}}_I=\mathbf{e}
+$$
+
+The desired output derivatives are then:
+
+$$
+\mathbf{v} =
+\dot{\boldsymbol{\xi}}_{\mathrm{ref}}
+-
+K_P\mathbf{e}
+-
+K_I\mathbf{e}_I
+$$
+
+where:
+
+$$
+K_P =
+\begin{bmatrix}
+k_{pq}&0\\
+0&k_{pV}
+\end{bmatrix}
+$$
+
+$$
+K_I =
+\begin{bmatrix}
+k_{iq}&0\\
+0&k_{iV}
+\end{bmatrix}
+$$
+
+For a constant reference:
+
+$$
+\dot{\boldsymbol{\xi}}_{\mathrm{ref}}=0
+$$
+
+Therefore:
+
+$$
+\mathbf{v}=-K_P\mathbf{e}-K_I\mathbf{e}_I
+$$
+
+### Augmented PI State-Space Representation
+
+Define the augmented error state:
+
+$$
+\mathbf{z}=
+\begin{bmatrix}
+e_q\\
+e_{q,I}\\
+e_V\\
+e_{V,I}
+\end{bmatrix}
+$$
+
+The corresponding state-space representation is:
+
+$$
+\dot{\mathbf{z}}
+=
+A_c\mathbf{z}
++
+B_c\left(
+\mathbf{v}-\dot{\boldsymbol{\xi}}_{\mathrm{ref}}
+\right)
+$$
+
+where:
+
+$$
+A_c=
+\begin{bmatrix}
+0&0&0&0\\
+1&0&0&0\\
+0&0&0&0\\
+0&0&1&0
+\end{bmatrix}
+$$
+
+$$
+B_c=
+\begin{bmatrix}
+1&0\\
+0&0\\
+0&1\\
+0&0
+\end{bmatrix}
+$$
+
+The feedback gain matrix is:
+
+$$
+K=
+\begin{bmatrix}
+k_{pq}&k_{iq}&0&0\\
+0&0&k_{pV}&k_{iV}
+\end{bmatrix}
+$$
+
+Consequently, the virtual control can be written as:
+
+$$
+\mathbf{v}=
+\dot{\boldsymbol{\xi}}_{\mathrm{ref}}-K\mathbf{z}
+$$
+
+and the nominal augmented closed-loop system becomes:
+
+$$
+\dot{\mathbf{z}}=(A_c-B_cK)\mathbf{z}
+$$
+
+The PI gains are selected such that $A_c-B_cK$ is Hurwitz.
+
+## 4. Incremental Linearization
+
+Define the output dynamics as:
+
+$$
+\dot{\boldsymbol{\xi}}
+=
+F(\mathbf{x},\mathbf{u})
+=
+\boldsymbol{\alpha}(\mathbf{x})
++
+\boldsymbol{\beta}(\mathbf{x})\mathbf{u}
+$$
+
+Consider a nominal operating point $(\mathbf{x}_0,\mathbf{u}_0)$ and small perturbations:
+
+$$
+\mathbf{x}=\mathbf{x}_0+\Delta\mathbf{x}
+$$
+
+$$
+\mathbf{u}=\mathbf{u}_0+\Delta\mathbf{u}
+$$
+
+Using a first-order Taylor expansion:
+
+$$
+\begin{aligned}
+\dot{\boldsymbol{\xi}}
+\approx{}&
+F(\mathbf{x}_0,\mathbf{u}_0)
+\\
+&+
+\left.
+\frac{\partial F}{\partial\mathbf{x}}
+\right|_0
+\Delta\mathbf{x}
++
+\left.
+\frac{\partial F}{\partial\mathbf{u}}
+\right|_0
+\Delta\mathbf{u}
+\end{aligned}
+$$
+
+Since:
+
+$$
+F(\mathbf{x}_0,\mathbf{u}_0)
+=
+\dot{\boldsymbol{\xi}}_0
+$$
+
+and:
+
+$$
+\left.
+\frac{\partial F}{\partial\mathbf{u}}
+\right|_0
+=
+\boldsymbol{\beta}(\mathbf{x}_0)
+$$
+
+we obtain:
+
+$$
+\begin{aligned}
+\dot{\boldsymbol{\xi}}
+={}&
+\dot{\boldsymbol{\xi}}_0
++
+\left.
+\frac{\partial[
+\boldsymbol{\alpha}(\mathbf{x})
++
+\boldsymbol{\beta}(\mathbf{x})\mathbf{u}
+]}{\partial\mathbf{x}}
+\right|_0
+\Delta\mathbf{x}
+\\
+&+
+\boldsymbol{\beta}(\mathbf{x}_0)\Delta\mathbf{u}
++
+O(\|\Delta\mathbf{x},\Delta\mathbf{u}\|^2)
+\end{aligned}
+$$
+
+For sufficiently small sampling intervals, the state-dependent variation and higher-order terms are treated as a lumped residual $\boldsymbol{\delta}$:
+
+$$
+\boxed{
+\dot{\boldsymbol{\xi}}
+\approx
+\dot{\boldsymbol{\xi}}_0
++
+\boldsymbol{\beta}(\mathbf{x}_0)\Delta\mathbf{u}
++
+\boldsymbol{\delta}
+}
+$$
+
+This is the fundamental incremental relationship used by INDI.
+
+Unlike conventional nonlinear dynamic inversion, the complete nonlinear drift term does not need to be explicitly cancelled. Instead, the measured output derivatives at the previous operating point are used as the reference for calculating the required incremental control input.
+
+## 5. INDI Control Law
+
+Neglecting the residual momentarily:
+
+$$
+\dot{\boldsymbol{\xi}}
+\approx
+\dot{\boldsymbol{\xi}}_0
++
+\boldsymbol{\beta}(\mathbf{x}_0)\Delta\mathbf{u}
+$$
+
+The objective is to achieve the desired output derivatives:
+
+$$
+\dot{\boldsymbol{\xi}}=\mathbf{v}
+$$
+
+Equating the two expressions:
+
+$$
+\mathbf{v}
+=
+\dot{\boldsymbol{\xi}}_0
++
+\boldsymbol{\beta}(\mathbf{x}_0)\Delta\mathbf{u}
+$$
+
+Rearranging:
+
+$$
+\boxed{
+\Delta\mathbf{u}
+=
+\boldsymbol{\beta}(\mathbf{x}_0)^{-1}
+\left(
+\mathbf{v}-\dot{\boldsymbol{\xi}}_0
+\right)
+}
+$$
+
+The updated control input is:
+
+$$
+\boxed{
+\mathbf{u}_{\mathrm{new}}
+=
+\mathbf{u}_{\mathrm{old}}
++
+\boldsymbol{\beta}(\mathbf{x}_0)^{-1}
+\left(
+\mathbf{v}-\dot{\boldsymbol{\xi}}_0
+\right)
+}
+$$
+
+For the aircraft application:
+
+$$
+\Delta\mathbf{u}=
+\begin{bmatrix}
+\Delta\delta_e\\
+\Delta\delta_T
+\end{bmatrix}
+$$
+
+and the measured output derivatives are:
+
+$$
+\dot{\boldsymbol{\xi}}_0=
+\begin{bmatrix}
+\dot q_0\\
+\dot V_0
+\end{bmatrix}
+$$
+
+Thus, the control increment is calculated using the difference between the desired and measured output derivatives.
+
+## 6. Control Effectiveness Inversion
+
+The control effectiveness matrix must be nonsingular:
+
+$$
+\det(\boldsymbol{\beta})\neq 0
+$$
+
+For the aircraft model:
+
+$$
+\begin{aligned}
+\det(\boldsymbol{\beta})
+={}&
+\frac{q_\infty S T_{\max}}{mI_{yy}}
+\\
+&\times
+\left(
+cC_{m\delta_e}\cos\alpha
++
+z_T C_{D\delta_e}
+\right)
+\end{aligned}
+$$
+
+Therefore, the inverse is:
+
+$$
+\boldsymbol{\beta}^{-1}
+=
+\frac{1}{\det(\boldsymbol{\beta})}
+\begin{bmatrix}
+\dfrac{T_{\max}\cos\alpha}{m}
+&
+-\dfrac{z_T T_{\max}}{I_{yy}}
+\\[10pt]
+\dfrac{q_\infty S C_{D\delta_e}}{m}
+&
+\dfrac{q_\infty S c C_{m\delta_e}}{I_{yy}}
+\end{bmatrix}
+$$
+
+In an actual implementation, the control effectiveness may be estimated rather than known exactly. Denoting the estimated matrix by $\hat{\boldsymbol{\beta}}$, the incremental control law becomes:
+
+$$
+\boxed{
+\Delta\mathbf{u}
+=
+\hat{\boldsymbol{\beta}}(\mathbf{x}_0)^{-1}
+\left(
+\mathbf{v}-\dot{\boldsymbol{\xi}}_0
+\right)
+}
+$$
+
+## 7. Discrete-Time Implementation
+
+At each control iteration, the INDI controller performs the following update:
+
+$$
+\Delta\mathbf{u}_k
+=
+\hat{\boldsymbol{\beta}}_{k-1}^{-1}
+\left(
+\mathbf{v}_k-\dot{\boldsymbol{\xi}}_{k-1}
+\right)
+$$
+
+The actuator commands are updated incrementally:
+
+$$
+\boxed{
+\mathbf{u}_k
+=
+\mathbf{u}_{k-1}
++
+\Delta\mathbf{u}_k
+}
+$$
+
+For the aircraft:
+
+$$
+\begin{bmatrix}
+\delta_{e,k}\\
+\delta_{T,k}
+\end{bmatrix}
+=
+\begin{bmatrix}
+\delta_{e,k-1}\\
+\delta_{T,k-1}
+\end{bmatrix}
++
+\begin{bmatrix}
+\Delta\delta_{e,k}\\
+\Delta\delta_{T,k}
+\end{bmatrix}
+$$
+
+The measured pitch acceleration and airspeed acceleration are used to calculate the incremental control command.
+
+---
+
+## 8. Summary of the INDI Control Structure
+
+The complete control sequence is:
+
+1. Obtain the reference pitch rate and airspeed.
+2. Calculate the tracking errors.
+3. Use the PI controllers to generate the desired output derivatives.
+4. Measure the current pitch acceleration and airspeed acceleration.
+5. Evaluate the control effectiveness matrix.
+6. Calculate the required incremental elevator and throttle commands.
+7. Update the previous actuator commands.
+
+The fundamental INDI relationship is:
+
+$$
+\boxed{
+\Delta\mathbf{u}
+=
+\hat{\boldsymbol{\beta}}^{-1}
+\left(
+\mathbf{v}-\dot{\boldsymbol{\xi}}_0
+\right)
+}
+$$
 
 # Simulink Progress Pictures
 Just few pics of the Simulink Model development. A sort of version control if you will. Cause I dont know if Git can track Simulink Model changes perfectly
