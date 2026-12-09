@@ -5,6 +5,18 @@ The ground effect model is from multiple sources [2][3][4] which all help in imp
 
 The ArduPilot + Simulink setup was achieved by official Ardupilot documentation and the coding with their GitHub links for MAVLink and UDP communication formats. Claude was used to generate the code for the parts I didn't understand (Only the MAVLink + Python Connection. The rest was written by me)
 
+# INDI Control Law
+This is just a control law but the core is still a PI Controller. So the only change is the control law with the compromise on having better sensors and actuators. This is the key sacrifice in INDI control law when compared to a black-box PID Controller. 
+The derivation of the controller is written below
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+```math
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+```
+
 # Simulink Progress Pictures
 Just few pics of the Simulink Model development. A sort of version control if you will. Cause I dont know if Git can track Simulink Model changes perfectly
 ## 14th November, 2026
