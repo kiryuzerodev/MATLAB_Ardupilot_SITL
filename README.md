@@ -9,8 +9,6 @@ The ArduPilot + Simulink setup was achieved by official Ardupilot documentation 
 This is just a control law but the core is still a PI Controller. So the only change is the control law with the compromise on having better sensors and actuators. This is the key sacrifice in INDI control law when compared to a black-box PID Controller. 
 The derivation of the controller is written below
 
-## Incremental Nonlinear Dynamic Inversion (INDI)
-
 ### Model and controlled outputs
 
 The longitudinal aircraft model is control-affine:
